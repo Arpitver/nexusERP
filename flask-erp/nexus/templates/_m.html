@@ -1,0 +1,34 @@
+{% macro head(title, sub='', icon='') %}
+<div class="page-head"><div>
+  <h1>{% if icon %}<i class="bi {{ icon }} text-primary me-2"></i>{% endif %}{{ title }}</h1>
+  {% if sub %}<div class="sub">{{ sub }}</div>{% endif %}</div>
+  <div class="ms-auto no-print">{{ caller() if caller else '' }}</div></div>
+{% endmacro %}
+
+{% macro kpi(label, value, icon, grad='g1', note='') %}
+<div class="card kpi"><div class="ico {{ grad }}"><i class="bi {{ icon }}"></i></div>
+ <div><div class="v">{{ value }}</div><div class="l">{{ label }}</div>{% if note %}<div class="stat-sm">{{ note|safe }}</div>{% endif %}</div></div>
+{% endmacro %}
+
+{% macro post(url, label, cls='btn-outline-primary btn-sm', icon='', confirm='', extra='') %}
+<form method="post" action="{{ url }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>{{ csrf_field() }}{{ extra|safe }}
+ <button class="btn {{ cls }}">{% if icon %}<i class="bi {{ icon }}"></i> {% endif %}{{ label }}</button></form>
+{% endmacro %}
+
+{% macro pager(page, endpoint, args) %}
+{% if page.pages > 1 %}
+<nav class="d-flex justify-content-between align-items-center p-3 border-top"><div class="stat-sm">{{ page.total }} records · page {{ page.page }} of {{ page.pages }}</div>
+<ul class="pagination pagination-sm mb-0">
+ {% for p in page.window() %}<li class="page-item {{ 'active' if p==page.page }}"><a class="page-link" href="{{ url_for(endpoint, page=p, **args) }}">{{ p }}</a></li>{% endfor %}
+</ul></nav>
+{% elif page.total %}<div class="stat-sm p-3 border-top">{{ page.total }} record{{ 's' if page.total!=1 }}</div>{% endif %}
+{% endmacro %}
+
+{% macro empty(text='Nothing here yet', icon='bi-inbox') %}<div class="empty"><i class="bi {{ icon }}"></i>{{ text }}</div>{% endmacro %}
+
+{% macro daterange(d0, d1) %}
+<input type="date" name="from" value="{{ d0 }}" class="form-control form-control-sm" style="width:150px"><span class="text-muted">to</span>
+<input type="date" name="to" value="{{ d1 }}" class="form-control form-control-sm" style="width:150px">
+{% endmacro %}
+
+{% macro avatar(name, cls='') %}<span class="avatar {{ cls }}">{{ (name or '?').split()[:2]|map('first')|join|upper }}</span>{% endmacro %}

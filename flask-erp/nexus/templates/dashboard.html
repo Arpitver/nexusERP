@@ -1,0 +1,54 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head('Welcome back, ' ~ me.full_name.split()[0] ~ ' 👋', D.today.strftime('%A, %d %B %Y') ~ ' · here is how the business looks today') %}
+ {% if D.emp %}<form method="post" action="{{ url_for('hr.punch') }}">{{ csrf_field() }}
+  {% if not D.att_today %}<button class="btn btn-success"><i class="bi bi-box-arrow-in-right"></i> Punch in</button>
+  {% elif not D.att_today.check_out %}<button class="btn btn-warning"><i class="bi bi-box-arrow-right"></i> Punch out <small>(in {{ D.att_today.check_in }})</small></button>
+  {% else %}<span class="badge text-bg-success p-2">Day complete · {{ D.att_today.check_in }}–{{ D.att_today.check_out }}</span>{% endif %}</form>{% endif %}
+{% endcall %}
+<div class="row g-3 mb-3">
+ {% if D.sales_month is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Sales this month', D.sales_month|money, 'bi-graph-up-arrow','g1', ('<span class="text-'~('success' if D.sales_delta>=0 else 'danger')~'">'~('▲' if D.sales_delta>=0 else '▼')~' '~('%.0f'|format(D.sales_delta|abs))~'% vs last month</span>')) }}</div>{% endif %}
+ {% if D.receivable is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Receivable', D.receivable|money,'bi-arrow-down-left-circle','g3','Customers owe you') }}</div>{% endif %}
+ {% if D.payable is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Payable', D.payable|money,'bi-arrow-up-right-circle','g4','You owe suppliers') }}</div>{% endif %}
+ {% if D.cash is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Cash & bank', D.cash|money,'bi-bank','g2','Net this month: '~(D.profit_month|money)) }}</div>{% endif %}
+ {% if D.open_leads is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Open leads', D.open_leads,'bi-bullseye','g5','Pipeline '~(D.pipeline|money)) }}</div>{% endif %}
+ {% if D.low_stock is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Low-stock items', D.low_stock|length,'bi-box-seam','g6','Needs reordering') }}</div>{% endif %}
+ {% if D.approvals is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Pending approvals', D.approvals,'bi-patch-check','g1','Waiting for you') }}</div>{% endif %}
+ {% if D.headcount is defined %}<div class="col-6 col-xl-3">{{ m.kpi('Present today', D.present_today ~ ' / ' ~ D.headcount,'bi-people','g2', D.pending_leaves ~ ' leave request(s) pending') }}</div>{% endif %}
+</div>
+<div class="row g-3 mb-3">
+ {% if D.sales_chart is defined %}<div class="col-lg-8"><div class="card h-100"><div class="card-header">Sales vs purchases · last 6 months</div><div class="card-body"><canvas id="c1" height="110"></canvas></div></div></div>{% endif %}
+ {% if D.funnel is defined %}<div class="col-lg-4"><div class="card h-100"><div class="card-header">Lead funnel</div><div class="card-body d-flex align-items-center"><canvas id="c2"></canvas></div></div></div>{% endif %}
+ {% if D.inc_chart is defined %}<div class="col-lg-8"><div class="card h-100"><div class="card-header">Cash in vs cash out</div><div class="card-body"><canvas id="c3" height="100"></canvas></div></div></div>{% endif %}
+ {% if D.top_products is defined %}<div class="col-lg-4"><div class="card h-100"><div class="card-header">Top products · 90 days</div><div class="card-body">
+  {% for n,v in D.top_products %}<div class="mb-3"><div class="d-flex justify-content-between small"><span class="fw-semibold">{{ n }}</span><span>{{ v|money }}</span></div>
+   <div class="progress"><div class="progress-bar" style="width:{{ (v / D.top_products[0][1] * 100)|round }}%"></div></div></div>{% else %}{{ m.empty('No sales yet') }}{% endfor %}</div></div></div>{% endif %}
+</div>
+<div class="row g-3">
+ {% if D.followups is defined %}<div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Follow-ups due<a href="{{ url_for('crud.list_view', key='followups') }}" class="small">All</a></div>
+  <div class="list-group list-group-flush">{% for f in D.followups %}<div class="list-group-item bg-transparent"><div class="d-flex justify-content-between"><span class="fw-semibold">{{ f.subject }}</span>{{ f.priority|badge }}</div>
+   <small class="{{ 'text-danger' if f.overdue else 'text-muted' }}"><i class="bi bi-calendar-event"></i> {{ f.due_date|dt }} · {{ f.customer or (f.lead.title if f.lead) or '' }}</small></div>
+  {% else %}{{ m.empty('All caught up','bi-check2-circle') }}{% endfor %}</div></div></div>{% endif %}
+ {% if D.low_stock is defined %}<div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Low stock<a href="{{ url_for('inventory.low_stock') }}" class="small">All</a></div>
+  <div class="list-group list-group-flush">{% for p,s in D.low_stock[:6] %}<div class="list-group-item bg-transparent d-flex justify-content-between"><span>{{ p.name }}<br><small class="text-muted">{{ p.sku }}</small></span>
+   <span class="text-end"><b class="text-danger">{{ s|num }}</b> <small class="text-muted">/ {{ p.reorder_level|num }}</small></span></div>
+  {% else %}{{ m.empty('Stock levels healthy','bi-check2-circle') }}{% endfor %}</div></div></div>{% endif %}
+ {% if D.recent_docs is defined %}<div class="col-lg-4"><div class="card h-100"><div class="card-header">Recent sales documents</div>
+  <div class="list-group list-group-flush">{% for d in D.recent_docs %}<a href="{{ url_for('trade.doc_view', did=d.id) }}" class="list-group-item list-group-item-action bg-transparent d-flex justify-content-between">
+   <span><b>{{ d.number }}</b><br><small class="text-muted">{{ d.party }}</small></span><span class="text-end">{{ d.total|money }}<br>{{ d.status|badge }}</span></a>{% endfor %}</div></div></div>{% endif %}
+ {% if D.my_tasks is defined %}<div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex justify-content-between">My open tasks<a href="{{ url_for('projects.my_tasks') }}" class="small">All</a></div>
+  <div class="list-group list-group-flush">{% for t in D.my_tasks %}<a href="{{ url_for('projects.task', tid=t.id) }}" class="list-group-item list-group-item-action bg-transparent"><div class="d-flex justify-content-between"><b>{{ t.title }}</b>{{ t.status|badge }}</div>
+   <small class="text-muted">{{ t.project.name }} · due {{ t.due_date|dt }}</small></a>{% else %}{{ m.empty('No open tasks','bi-emoji-smile') }}{% endfor %}</div></div></div>
+ <div class="col-lg-6"><div class="card h-100"><div class="card-header">Active projects</div><div class="card-body">
+  {% for p in D.active_projects %}<div class="mb-3"><div class="d-flex justify-content-between"><a class="fw-semibold text-decoration-none" href="{{ url_for('projects.detail', pid=p.id) }}">{{ p.name }}</a><span>{{ p.progress }}%</span></div>
+   <div class="progress"><div class="progress-bar" style="width:{{ p.progress }}%"></div></div></div>{% else %}{{ m.empty('No active projects') }}{% endfor %}</div></div></div>{% endif %}
+</div>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart/chart.umd.js') }}"></script>
+<script>
+Chart.defaults.font.family='Inter,system-ui,sans-serif';Chart.defaults.plugins.legend.labels.usePointStyle=true;
+var L={{ D.labels|tojson }};
+function bar(id,ds){var e=document.getElementById(id);if(e)new Chart(e,{type:'bar',data:{labels:L,datasets:ds},options:{plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,grid:{color:'rgba(128,128,160,.15)'}},x:{grid:{display:false}}},borderRadius:6}});}
+{% if D.sales_chart is defined %}bar('c1',[{label:'Sales',data:{{ D.sales_chart|tojson }},backgroundColor:'#6366f1'}{% if D.purchase_chart is defined %},{label:'Purchases',data:{{ D.purchase_chart|tojson }},backgroundColor:'#f59e0b'}{% endif %}]);{% endif %}
+{% if D.inc_chart is defined %}bar('c3',[{label:'Cash in',data:{{ D.inc_chart|tojson }},backgroundColor:'#10b981'},{label:'Cash out',data:{{ D.exp_chart|tojson }},backgroundColor:'#ef4444'}]);{% endif %}
+{% if D.funnel is defined %}new Chart(document.getElementById('c2'),{type:'doughnut',data:{labels:{{ D.funnel|map('first')|list|tojson }},datasets:[{data:{{ D.funnel|map('last')|list|tojson }},backgroundColor:['#38bdf8','#818cf8','#a78bfa','#f59e0b','#10b981','#ef4444']}]},options:{cutout:'62%',plugins:{legend:{position:'bottom'}}}});{% endif %}
+</script>{% endblock %}

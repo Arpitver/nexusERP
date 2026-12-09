@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head(('Edit ' if lines else 'New ') ~ c.title ~ ' · ' ~ doc.number, '', c.icon) %}<a class="btn btn-outline-secondary" href="{{ url_for('trade.doc_view', did=doc.id) if doc.id else url_for('trade.doc_list', dtype=dtype) }}">Cancel</a>{% endcall %}
+<form method="post" id="docform">{{ csrf_field() }}{% if doc.ref_id %}<input type="hidden" name="ref_id" value="{{ doc.ref_id }}">{% endif %}
+<div class="card mb-3"><div class="card-body"><div class="row g-3">
+ <div class="col-md-4"><label class="form-label">{{ c.party|title }} *</label><select name="party_id" class="form-select" required><option value="">— select —</option>
+  {% for p in parties %}<option value="{{ p.id }}" {{ 'selected' if (doc.customer_id or doc.supplier_id)==p.id }}>{{ p.name }}</option>{% endfor %}</select></div>
+ <div class="col-md-2"><label class="form-label">Date</label><input type="date" name="date" class="form-control" value="{{ doc.date }}" required></div>
+ {% if c.due %}<div class="col-md-2"><label class="form-label">{{ c.due }}</label><input type="date" name="due_date" class="form-control" value="{{ doc.due_date or '' }}"></div>{% endif %}
+ {% if c.post or c.stock %}<div class="col-md-4"><label class="form-label">Warehouse</label><select name="warehouse_id" class="form-select">{% for w in warehouses %}<option value="{{ w.id }}" {{ 'selected' if doc.warehouse_id==w.id }}>{{ w.name }}</option>{% endfor %}</select></div>{% endif %}
+ {% if dtype in ('sales-return','purchase-return') %}<div class="col-md-6"><label class="form-label">Reason for return</label><input name="reason" class="form-control" value="{{ doc.reason or '' }}"></div>{% endif %}
+</div></div></div>
+<div class="card mb-3"><div class="card-header d-flex justify-content-between">Line items<button type="button" class="btn btn-sm btn-outline-primary" id="addrow"><i class="bi bi-plus"></i> Add line</button></div>
+<div class="table-responsive"><table class="table align-middle" id="lines"><thead><tr><th style="min-width:230px">Product / service</th><th style="min-width:180px">Description</th><th style="width:90px">Qty</th><th style="width:120px">Rate</th><th style="width:80px">Disc %</th><th style="width:80px">GST %</th><th class="text-end" style="width:130px">Amount</th><th style="width:40px"></th></tr></thead><tbody></tbody></table></div></div>
+<div class="row g-3"><div class="col-lg-7"><div class="card"><div class="card-body"><label class="form-label">Notes</label><textarea name="notes" rows="4" class="form-control">{{ doc.notes or '' }}</textarea></div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-body"><div class="d-flex justify-content-between"><span>Taxable value</span><b id="t_sub">0.00</b></div><div class="d-flex justify-content-between"><span>GST</span><b id="t_tax">0.00</b></div><hr><div class="d-flex justify-content-between fs-5"><span>Total</span><b id="t_tot">0.00</b></div>
+<button class="btn btn-primary w-100 mt-3"><i class="bi bi-check2"></i> Save as draft</button><div class="form-text">Posting / confirming is done from the document page after saving.</div></div></div></div></div></form>{% endblock %}
+{% block scripts %}<script>
+var PRODS={{ products|tojson }};
+var LINES=[{% for l in lines %}{p:{{ l.product_id or 'null' }},d:{{ (l.description or '')|tojson }},q:{{ l.qty }},r:{{ l.unit_price }},x:{{ l.discount_pct }},t:{{ l.tax_rate }}},{% endfor %}];
+var tb=document.querySelector('#lines tbody');
+function fmt(n){return n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function addRow(l){l=l||{p:null,d:'',q:1,r:0,x:0,t:18};var tr=document.createElement('tr');
+ var opts='<option value="">— custom item —</option>'+PRODS.map(function(p){return '<option value="'+p.id+'"'+(p.id==l.p?' selected':'')+'>'+p.sku+' · '+p.name+(p.stock!==null?' ('+p.stock+' in stock)':'')+'</option>'}).join('');
+ tr.innerHTML='<td><select name="product_id" class="form-select form-select-sm">'+opts+'</select></td><td><input name="description" class="form-control form-control-sm" value="'+(l.d||'').replace(/"/g,'&quot;')+'"></td>'+
+ '<td><input name="qty" type="number" step="any" min="0" class="form-control form-control-sm" value="'+l.q+'"></td><td><input name="unit_price" type="number" step="any" class="form-control form-control-sm" value="'+l.r+'"></td>'+
+ '<td><input name="discount_pct" type="number" step="any" class="form-control form-control-sm" value="'+l.x+'"></td><td><input name="tax_rate" type="number" step="any" class="form-control form-control-sm" value="'+l.t+'"></td>'+
+ '<td class="text-end fw-semibold amt">0.00</td><td><button type="button" class="btn btn-sm text-danger del"><i class="bi bi-x-lg"></i></button></td>';
+ tb.appendChild(tr);
+ tr.querySelector('select').addEventListener('change',function(){var p=PRODS.find(function(x){return x.id==this.value},this);if(p){tr.querySelector('[name=description]').value=p.name;tr.querySelector('[name=unit_price]').value=p.price;tr.querySelector('[name=tax_rate]').value=p.tax}calc()});
+ tr.addEventListener('input',calc);tr.querySelector('.del').addEventListener('click',function(){tr.remove();calc()});calc();}
+function calc(){var s=0,t=0;tb.querySelectorAll('tr').forEach(function(tr){var q=+tr.querySelector('[name=qty]').value||0,r=+tr.querySelector('[name=unit_price]').value||0,d=+tr.querySelector('[name=discount_pct]').value||0,x=+tr.querySelector('[name=tax_rate]').value||0;
+ var b=q*r*(1-d/100),tx=b*x/100;s+=b;t+=tx;tr.querySelector('.amt').textContent=fmt(b+tx)});
+ document.getElementById('t_sub').textContent=fmt(s);document.getElementById('t_tax').textContent=fmt(t);document.getElementById('t_tot').textContent=fmt(s+t)}
+document.getElementById('addrow').onclick=function(){addRow()};
+(LINES.length?LINES:[null]).forEach(function(l){addRow(l||undefined)});
+</script>{% endblock %}

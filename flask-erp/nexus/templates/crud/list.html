@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head(res.title, res.subtitle, res.icon) %}
+ {% for lbl,ep,ic in res.header_buttons %}<a class="btn btn-outline-secondary" href="{{ url_for(ep) }}"><i class="bi {{ ic }}"></i> {{ lbl }}</a>{% endfor %}
+ <a class="btn btn-outline-secondary" href="{{ url_for('crud.export_view', key=res.key, **args) }}"><i class="bi bi-download"></i> CSV</a>
+ {% if res.allow_create and can(res.module,'create') %}<a class="btn btn-primary" href="{{ url_for('crud.new_view', key=res.key) }}"><i class="bi bi-plus-lg"></i> {{ res.new_label }}</a>{% endif %}
+{% endcall %}
+<div class="card">
+ <form class="p-3 d-flex flex-wrap gap-2 border-bottom" method="get">
+  {% if res.search %}<div class="input-group input-group-sm" style="max-width:280px"><span class="input-group-text"><i class="bi bi-search"></i></span><input name="q" value="{{ q }}" class="form-control" placeholder="Search…"></div>{% endif %}
+  {% for f,opts,cur_v in fui %}<select name="{{ f.name }}" class="form-select form-select-sm" style="max-width:190px" onchange="this.form.submit()">
+   <option value="">{{ f.label }}: all</option>{% for v,l in opts %}<option value="{{ v }}" {{ 'selected' if cur_v|string==v|string }}>{{ l }}</option>{% endfor %}</select>{% endfor %}
+  <button class="btn btn-sm btn-outline-primary">Apply</button>{% if args %}<a class="btn btn-sm btn-link" href="{{ url_for('crud.list_view', key=res.key) }}">Reset</a>{% endif %}
+ </form>
+ <div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr>{% for c in res.columns %}<th class="{{ 'text-end' if c[2] in ('money','num') }}">{{ c[1] }}</th>{% endfor %}<th class="text-end no-print">Actions</th></tr></thead>
+  <tbody>{% for o in page.items %}<tr>
+   {% for c in res.columns %}<td class="{{ 'text-end text-end-num' if c[2] in ('money','num') }}">{{ res.cell(o,c) }}</td>{% endfor %}
+   <td class="text-end text-nowrap no-print">
+    {% for a in res.actions %}{% if (not a.cond or a.cond(o)) and can(res.module, a.perm_action) %}
+     {% if a.run %}<form method="post" class="d-inline" action="{{ url_for('crud.action_view', key=res.key, oid=o.id, ai=loop.index0) }}" {% if a.confirm %}data-confirm="{{ a.confirm }}"{% endif %}>{{ csrf_field() }}<button class="btn btn-sm {{ a.cls }}" title="{{ a.label }}"><i class="bi {{ a.icon }}"></i> {{ a.label }}</button></form>
+     {% else %}<a class="btn btn-sm {{ a.cls }}" href="{{ a.href(o) }}"><i class="bi {{ a.icon }}"></i> {{ a.label }}</a>{% endif %}{% endif %}{% endfor %}
+    {% if res.row_can_edit(o) %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('crud.edit_view', key=res.key, oid=o.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>{% endif %}
+    {% if res.row_can_delete(o) %}<form method="post" class="d-inline" action="{{ url_for('crud.delete_view', key=res.key, oid=o.id) }}" data-confirm="Delete this record?">{{ csrf_field() }}<button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>{% endif %}
+   </td></tr>
+  {% else %}<tr><td colspan="{{ res.columns|length + 1 }}">{{ m.empty('No records found') }}</td></tr>{% endfor %}</tbody></table></div>
+ {{ m.pager(page, 'crud.list_view', dict(args, key=res.key)) }}
+</div>{% endblock %}

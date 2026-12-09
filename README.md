@@ -13,3 +13,14 @@ A modular, interactive ERP web application built with HTML5, Tailwind CSS, Chart
 
 ## How to Run
 Simply extract the ZIP folder and double-click `index.html` in any modern web browser (Chrome, Edge, Firefox, Safari). No build tools or backend installation required!
+
+## Flask & SQLite edition
+The separate server-backed ERP is in [`flask-erp/`](flask-erp/). To run it:
+
+```bash
+cd flask-erp
+python -m pip install -r requirements.txt
+python run.py
+```
+
+It starts at `http://localhost:5000` and initializes its local database on first run. See [`flask-erp/README.md`](flask-erp/README.md) for login and setup options.

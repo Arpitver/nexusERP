@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head('Leave Balance','Annual entitlement for '~year~' (set under System Configuration)','bi-calendar2-x') %}<a class="btn btn-primary" href="{{ url_for('crud.new_view', key='leaves') }}">Apply leave</a>{% endcall %}
+<div class="card"><div class="table-responsive"><table class="table"><thead><tr><th>Employee</th>{% for t in ['Casual','Sick','Earned'] %}<th class="text-center">{{ t }} (used / total)</th>{% endfor %}</tr></thead><tbody>
+{% for e,b in rows %}<tr><td class="fw-semibold">{{ e.name }}</td>{% for t in ['Casual','Sick','Earned'] %}{% set a,u,r = b[t] %}<td class="text-center"><b>{{ u|num }}</b> / {{ a|num }} <div class="progress mt-1 mx-auto" style="width:110px"><div class="progress-bar" style="width:{{ (u/a*100 if a else 0)|round }}%"></div></div></td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>{% endblock %}

@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head('My Tasks','Everything assigned to you','bi-list-check') %}<a class="btn btn-outline-secondary" href="{{ url_for('projects.my_tasks', show='all' if show=='open' else 'open') }}">{{ 'Show completed too' if show=='open' else 'Open only' }}</a>{% endcall %}
+<div class="card"><div class="list-group list-group-flush">{% for t in tasks %}<a href="{{ url_for('projects.task', tid=t.id) }}" class="list-group-item list-group-item-action bg-transparent d-flex justify-content-between align-items-center"><div><b>{{ t.title }}</b><br><small class="text-muted">{{ t.project.name }}</small></div>
+<div class="text-end"><small class="{{ 'text-danger' if t.overdue else 'text-muted' }}">{{ t.due_date|dt }}</small> {{ t.priority|badge }} {{ t.status|badge }} <span class="ms-2">{{ t.progress }}%</span></div></a>{% else %}{{ m.empty('No tasks assigned to you 🎉') }}{% endfor %}</div></div>{% endblock %}

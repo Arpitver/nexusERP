@@ -1,0 +1,59 @@
+<!doctype html><html lang="en" data-bs-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ S('company_name') }}{% endblock %} · NexusERP</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236366f1'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>N</text></svg>">
+<link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='vendor/icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block head %}{% endblock %}</head><body>
+{% import '_m.html' as m %}
+<aside class="sidebar" id="sidebar">
+ <a class="brand" href="{{ url_for('main.dashboard') }}"><span class="brand-logo"><i class="bi bi-hexagon-fill"></i></span>NexusERP</a>
+ <a class="sb-link {{ 'active' if request.endpoint=='main.dashboard' }}" href="{{ url_for('main.dashboard') }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+ {% for g in nav %}
+  {% set ns = namespace(act=false) %}
+  {% for l,e,kw in g['items'] %}{% if request.path == url_for(e, **kw) %}{% set ns.act = true %}{% endif %}{% endfor %}
+  <a class="sb-link" data-bs-toggle="collapse" href="#nav-{{ g.key }}" aria-expanded="{{ 'true' if ns.act else 'false' }}"><i class="bi {{ g.icon }}"></i>{{ g.title }}<i class="bi bi-chevron-right chev"></i></a>
+  <div class="collapse sb-sub {{ 'show' if ns.act }}" id="nav-{{ g.key }}">
+   {% for l,e,kw in g['items'] %}<a href="{{ url_for(e, **kw) }}" class="{{ 'active' if request.path == url_for(e, **kw) }}">{{ l }}</a>{% endfor %}
+  </div>
+ {% endfor %}
+ <div class="p-3 mt-3 small" style="color:#8e92c9">NexusERP v1.0<br>© {{ S('company_name') }}</div>
+</aside>
+<div class="main">
+ <header class="topbar no-print">
+  <button class="btn btn-sm btn-outline-secondary d-lg-none" id="menuBtn"><i class="bi bi-list"></i></button>
+  <div class="fw-semibold text-truncate d-none d-md-block"><i class="bi bi-building text-primary"></i> {{ S('company_name') }}</div>
+  <div class="ms-auto d-flex align-items-center gap-2">
+   {% if me.is_admin and branches|length > 1 %}
+   <form method="post" action="{{ url_for('main.switch_branch') }}">{{ csrf_field() }}
+    <select name="branch" class="form-select form-select-sm" onchange="this.form.submit()" title="Active branch">
+     <option value="all">All branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if cur_branch==b.id }}>{{ b.name }}</option>{% endfor %}
+    </select></form>
+   {% elif me.branch %}<span class="badge text-bg-light border"><i class="bi bi-geo-alt"></i> {{ me.branch.name }}</span>{% endif %}
+   <div class="dropdown"><button class="btn btn-sm btn-outline-secondary position-relative" data-bs-toggle="dropdown"><i class="bi bi-bell"></i>
+     {% if alerts.total %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ alerts.total }}</span>{% endif %}</button>
+    <ul class="dropdown-menu dropdown-menu-end shadow">
+     <li><h6 class="dropdown-header">Alerts</h6></li>
+     {% if alerts.low_stock %}<li><a class="dropdown-item" href="{{ url_for('inventory.low_stock') }}"><i class="bi bi-box-seam text-warning"></i> {{ alerts.low_stock }} low-stock item(s)</a></li>{% endif %}
+     {% if alerts.followups %}<li><a class="dropdown-item" href="{{ url_for('crud.list_view', key='followups', status='Pending') }}"><i class="bi bi-alarm text-danger"></i> {{ alerts.followups }} follow-up(s) due</a></li>{% endif %}
+     {% if alerts.approvals %}<li><a class="dropdown-item" href="{{ url_for('ops.approvals') }}"><i class="bi bi-patch-check text-primary"></i> {{ alerts.approvals }} approval(s) waiting</a></li>{% endif %}
+     {% if not alerts.total %}<li><span class="dropdown-item-text text-muted">You're all caught up 🎉</span></li>{% endif %}
+    </ul></div>
+   <button class="btn btn-sm btn-outline-secondary" id="themeBtn" title="Toggle dark mode"><i class="bi bi-moon-stars"></i></button>
+   <div class="dropdown"><a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-reset" data-bs-toggle="dropdown">
+     <span class="avatar">{{ me.initials }}</span><span class="d-none d-md-block lh-1"><span class="fw-semibold">{{ me.full_name }}</span><br><small class="text-muted">{{ me.role.name }}</small></span></a>
+    <ul class="dropdown-menu dropdown-menu-end shadow"><li><a class="dropdown-item" href="{{ url_for('main.profile') }}"><i class="bi bi-person"></i> My profile</a></li>
+     <li><hr class="dropdown-divider"></li><li><a class="dropdown-item text-danger" href="{{ url_for('main.logout') }}"><i class="bi bi-box-arrow-right"></i> Sign out</a></li></ul></div>
+  </div>
+ </header>
+ <div class="toast-wrap no-print">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="toast show align-items-center text-bg-{{ 'success' if cat=='success' else 'danger' if cat=='danger' else 'warning' if cat=='warning' else 'primary' }} border-0 toast-auto" style="max-width:420px">
+   <div class="d-flex"><div class="toast-body">{{ msg }}</div><button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div>
+  {% endfor %}</div>
+ <main class="content">{% block content %}{% endblock %}</main>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+{% block scripts %}{% endblock %}</body></html>

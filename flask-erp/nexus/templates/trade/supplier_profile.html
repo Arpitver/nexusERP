@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block content %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-3 align-items-center">{{ m.avatar(s.name,'avatar-lg') }}
+ <div class="flex-grow-1"><h3 class="mb-0">{{ s.name }}</h3><div class="text-muted">{{ s.code }} · {{ s.contact_person or '' }} {{ s.status|badge }}</div>
+ <div class="small mt-2 d-flex flex-wrap gap-3"><span><i class="bi bi-envelope"></i> {{ s.email or '—' }}</span><span><i class="bi bi-telephone"></i> {{ s.phone or '—' }}</span><span><i class="bi bi-geo-alt"></i> {{ s.city or '' }}, {{ s.state or '' }}</span><span>GSTIN {{ s.gstin or '—' }}</span><span>Terms: {{ s.payment_terms }}</span></div></div>
+ <div class="no-print d-flex gap-2">{% if can('purchase','create') %}<a class="btn btn-primary" href="{{ url_for('trade.doc_new', dtype='purchase-order', party=s.id) }}">New PO</a>{% endif %}<a class="btn btn-outline-secondary" href="{{ url_for('crud.edit_view', key='suppliers', oid=s.id) }}">Edit</a></div></div></div>
+<div class="row g-3 mb-3"><div class="col-md-4">{{ m.kpi('Total billed', billed|money,'bi-receipt','g1') }}</div><div class="col-md-4">{{ m.kpi('Paid', paid|money,'bi-cash-coin','g2') }}</div><div class="col-md-4">{{ m.kpi('Payable', s.outstanding|money,'bi-hourglass-split','g4') }}</div></div>
+<div class="row g-3"><div class="col-lg-7"><div class="card"><div class="card-header">Statement</div><div class="card-body">{% include 'trade/_stmt.html' %}</div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header">Documents</div><div class="card-body">{% set docs = docs %}{% include 'trade/_docs.html' %}</div></div></div></div>{% endblock %}

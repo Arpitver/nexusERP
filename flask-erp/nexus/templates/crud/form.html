@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head(('New ' if new else 'Edit ') ~ res.singular, res.form_note or '', res.icon) %}<a class="btn btn-outline-secondary" href="{{ url_for('crud.list_view', key=res.key) }}"><i class="bi bi-arrow-left"></i> Back</a>{% endcall %}
+<form method="post" class="card"><div class="card-body"><div class="row g-3">{{ csrf_field() }}
+{% for f in res.fields %}{% set v = values[f.name] %}
+ <div class="col-md-{{ f.col }}">
+  {% if f.kind == 'bool' %}<div class="form-check form-switch mt-4 pt-1"><input class="form-check-input" type="checkbox" name="{{ f.name }}" id="f_{{ f.name }}" {{ 'checked' if v }}><label class="form-check-label" for="f_{{ f.name }}">{{ f.label }}</label></div>
+  {% else %}<label class="form-label" for="f_{{ f.name }}">{{ f.label }}{% if f.required %} <span class="text-danger">*</span>{% endif %}</label>
+   {% if f.kind in ('fk','select') %}<select class="form-select" name="{{ f.name }}" id="f_{{ f.name }}" {{ 'required' if f.required }}><option value="">— select —</option>
+     {% for ov,ol in opts[f.name] %}<option value="{{ ov }}" {{ 'selected' if same(v, ov) }}>{{ ol }}</option>{% endfor %}</select>
+   {% elif f.kind == 'textarea' %}<textarea class="form-control" rows="3" name="{{ f.name }}" id="f_{{ f.name }}">{{ v or '' }}</textarea>
+   {% elif f.kind == 'date' %}<input type="date" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" value="{{ v.isoformat() if v and v.isoformat is defined else (v or '') }}" {{ 'required' if f.required }}>
+   {% elif f.kind in ('number','money','int') %}<input type="number" step="{{ 1 if f.kind=='int' else 'any' }}" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" value="{{ '' if v is none else v }}" {{ 'required' if f.required }}>
+   {% elif f.kind == 'password' %}<input type="password" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" autocomplete="new-password">
+   {% else %}<input type="{{ 'email' if f.kind=='email' else 'tel' if f.kind=='tel' else 'text' }}" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" value="{{ v or '' }}" placeholder="{{ f.placeholder or '' }}" {{ 'required' if f.required }}>{% endif %}
+   {% if f.help %}<div class="form-text">{{ f.help }}</div>{% endif %}{% endif %}
+ </div>{% endfor %}
+</div></div><div class="card-footer bg-transparent d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-check2"></i> Save</button><a class="btn btn-outline-secondary" href="{{ url_for('crud.list_view', key=res.key) }}">Cancel</a></div></form>{% endblock %}

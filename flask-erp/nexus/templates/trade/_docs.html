@@ -1,0 +1,4 @@
+<div class="table-responsive"><table class="table table-hover table-sm align-middle"><thead><tr><th>Number</th><th>Type</th><th>Date</th><th>Status</th><th class="text-end">Total</th><th class="text-end">Balance</th></tr></thead><tbody>
+{% for d in docs %}<tr><td><a href="{{ url_for('trade.doc_view', did=d.id) }}" class="fw-semibold text-decoration-none">{{ d.number }}</a></td><td>{{ d.dtype.replace('-',' ')|title }}</td><td>{{ d.date|dt }}</td><td>{{ d.status|badge }}</td>
+<td class="text-end">{{ d.total|money }}</td><td class="text-end">{{ d.balance|money if d.dtype in ('invoice','purchase-invoice') and d.status in ('Issued','Posted','Partial') else '' }}</td></tr>
+{% else %}<tr><td colspan="6">{{ m.empty('No documents') }}</td></tr>{% endfor %}</tbody></table></div>

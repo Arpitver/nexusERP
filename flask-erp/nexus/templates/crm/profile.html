@@ -1,0 +1,37 @@
+{% extends 'base.html' %}{% block content %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-3 align-items-center">
+ {{ m.avatar(c.name,'avatar-lg') }}
+ <div class="flex-grow-1"><h3 class="mb-0">{{ c.name }}</h3><div class="text-muted">{{ c.code }} · {{ c.company or '' }} {{ c.status|badge }}</div>
+  <div class="mt-2 small d-flex flex-wrap gap-3"><span><i class="bi bi-envelope"></i> {{ c.email or '—' }}</span><span><i class="bi bi-telephone"></i> {{ c.phone or '—' }}</span>
+  <span><i class="bi bi-geo-alt"></i> {{ [c.address,c.city,c.state,c.pincode]|select|join(', ') or '—' }}</span><span><i class="bi bi-receipt"></i> GSTIN {{ c.gstin or '—' }}</span><span><i class="bi bi-person"></i> Owner: {{ c.assigned_to or '—' }}</span></div></div>
+ <div class="no-print d-flex gap-2 flex-wrap">{% if can('sales','create') %}<a class="btn btn-primary" href="{{ url_for('trade.doc_new', dtype='quotation', party=c.id) }}"><i class="bi bi-file-earmark-plus"></i> Quotation</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('trade.doc_new', dtype='invoice', party=c.id) }}">Invoice</a>{% endif %}
+  {% if can('crm','edit') %}<a class="btn btn-outline-secondary" href="{{ url_for('crud.edit_view', key='customers', oid=c.id) }}"><i class="bi bi-pencil"></i> Edit</a>{% endif %}</div></div></div>
+<div class="row g-3 mb-3">
+ <div class="col-6 col-lg-3">{{ m.kpi('Total billed', billed|money,'bi-receipt','g1') }}</div><div class="col-6 col-lg-3">{{ m.kpi('Received', paid|money,'bi-cash-coin','g2') }}</div>
+ <div class="col-6 col-lg-3">{{ m.kpi('Outstanding', c.outstanding|money,'bi-hourglass-split','g4','Credit limit '~(c.credit_limit|money)) }}</div><div class="col-6 col-lg-3">{{ m.kpi('Documents', docs|length,'bi-files','g5') }}</div></div>
+<div class="card"><div class="card-header pb-0"><ul class="nav nav-tabs border-0" role="tablist">
+ {% for id,l in [('tl','History'),('docs','Documents'),('stmt','Statement'),('comms','Communication'),('followups','Follow-ups'),('leads','Leads & Projects')] %}
+ <li class="nav-item"><button class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" data-bs-target="#t-{{ id }}">{{ l }}</button></li>{% endfor %}</ul></div>
+<div class="card-body tab-content">
+ <div class="tab-pane fade show active" id="t-tl"><div class="timeline">{% for ts,ic,col,t,s,url in timeline %}<div class="tl-item"><span class="tl-dot bg-{{ col }}"><i class="bi {{ ic }}"></i></span>
+  <div class="fw-semibold">{% if url %}<a class="text-decoration-none" href="{{ url }}">{{ t }}</a>{% else %}{{ t }}{% endif %}</div><div class="small text-muted">{{ ts|dt('%d %b %Y') }} · {{ s }}</div></div>{% else %}{{ m.empty('No history yet') }}{% endfor %}</div></div>
+ <div class="tab-pane fade" id="t-docs">{% include 'trade/_docs.html' %}</div>
+ <div class="tab-pane fade" id="t-stmt">{% include 'trade/_stmt.html' %}</div>
+ <div class="tab-pane fade" id="t-comms">
+  {% if can('crm','create') %}<form method="post" action="{{ url_for('crm.add_comm', cid=c.id) }}" class="row g-2 mb-3 p-3 rounded" style="background:var(--nx-bg)">{{ csrf_field() }}
+   <div class="col-md-2"><select name="channel" class="form-select form-select-sm">{% for x in ['Email','Call','Meeting','WhatsApp','SMS','Visit'] %}<option>{{ x }}</option>{% endfor %}</select></div>
+   <div class="col-md-2"><select name="direction" class="form-select form-select-sm"><option>Outbound</option><option>Inbound</option></select></div>
+   <div class="col-md-3"><input name="subject" class="form-control form-control-sm" placeholder="Subject" required></div><div class="col-md-4"><input name="message" class="form-control form-control-sm" placeholder="Notes / message"></div>
+   <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Log</button></div></form>{% endif %}
+  {% for x in comms %}<div class="border-bottom py-2"><div class="d-flex justify-content-between"><span><b>{{ x.subject }}</b> {{ x.direction|badge }}</span><small class="text-muted">{{ x.channel }} · {{ x.when|dt('%d %b %Y %H:%M') }} · {{ x.user }}</small></div><div class="small">{{ x.message }}</div></div>{% else %}{{ m.empty('No communication logged') }}{% endfor %}</div>
+ <div class="tab-pane fade" id="t-followups">
+  {% if can('crm','create') %}<form method="post" action="{{ url_for('crm.add_followup', cid=c.id) }}" class="row g-2 mb-3 p-3 rounded" style="background:var(--nx-bg)">{{ csrf_field() }}
+   <div class="col-md-4"><input name="subject" class="form-control form-control-sm" placeholder="Follow-up subject" required></div>
+   <div class="col-md-2"><select name="kind" class="form-select form-select-sm">{% for x in ['Call','Email','Meeting','Demo','Visit','WhatsApp'] %}<option>{{ x }}</option>{% endfor %}</select></div>
+   <div class="col-md-2"><input type="date" name="due_date" value="{{ today }}" class="form-control form-control-sm"></div>
+   <div class="col-md-2"><select name="priority" class="form-select form-select-sm"><option>Medium</option><option>High</option><option>Low</option></select></div><div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Schedule</button></div></form>{% endif %}
+  {% for f in fus %}<div class="border-bottom py-2 d-flex justify-content-between"><span><b>{{ f.subject }}</b> <small class="text-muted">{{ f.kind }}</small></span><span><small class="{{ 'text-danger' if f.overdue }}">{{ f.due_date|dt }}</small> {{ f.status|badge }}</span></div>{% else %}{{ m.empty('No follow-ups') }}{% endfor %}</div>
+ <div class="tab-pane fade" id="t-leads"><h6>Leads</h6>{% for l in leads %}<div class="border-bottom py-2">{{ l.title }} {{ l.status|badge }} <span class="float-end">{{ l.value|money }}</span></div>{% else %}<div class="text-muted mb-3">No linked leads</div>{% endfor %}
+  <h6 class="mt-3">Projects</h6>{% for p in projects %}<div class="border-bottom py-2"><a href="{{ url_for('projects.detail', pid=p.id) }}">{{ p.name }}</a> {{ p.status|badge }}</div>{% else %}<div class="text-muted">No projects</div>{% endfor %}</div>
+</div></div>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head('Stock Transfers','Move stock between warehouses','bi-truck') %}{% if can('inventory','create') %}<a class="btn btn-primary" href="{{ url_for('inventory.transfer_new') }}"><i class="bi bi-plus-lg"></i> New Transfer</a>{% endif %}{% endcall %}
+<div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Number</th><th>Date</th><th>Product</th><th>From</th><th>To</th><th class="text-end">Qty</th><th>Status</th><th>By</th></tr></thead><tbody>
+{% for t in page.items %}<tr><td class="fw-semibold">{{ t.number }}</td><td>{{ t.date|dt }}</td><td>{{ t.product.name }}</td><td>{{ t.from_wh.name }}</td><td>{{ t.to_wh.name }}</td><td class="text-end">{{ t.qty|num }}</td><td>{{ t.status|badge }}</td><td>{{ t.user or '' }}</td></tr>
+{% else %}<tr><td colspan="8">{{ m.empty('No transfers yet') }}</td></tr>{% endfor %}</tbody></table></div>{{ m.pager(page,'inventory.transfers',{}) }}</div>{% endblock %}

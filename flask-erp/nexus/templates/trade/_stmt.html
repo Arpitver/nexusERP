@@ -1,0 +1,4 @@
+<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th class="text-end">Charges</th><th class="text-end">Settled</th><th class="text-end">Balance</th></tr></thead><tbody>
+{% for r in stmt %}<tr><td>{{ r.date|dt }}</td><td>{{ r.type }}</td><td>{{ r.ref }}</td><td class="text-end">{{ r.charge|money if r.charge else '' }}</td><td class="text-end">{{ r.settle|money if r.settle else '' }}</td><td class="text-end fw-semibold">{{ r.balance|money }}</td></tr>
+{% else %}<tr><td colspan="6">{{ m.empty('No transactions yet') }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr><th colspan="5" class="text-end">Closing balance</th><th class="text-end">{{ closing|money }}</th></tr></tfoot></table></div>

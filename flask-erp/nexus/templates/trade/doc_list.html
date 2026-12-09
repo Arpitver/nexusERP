@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head(c.plural, '', c.icon) %}<a class="btn btn-outline-secondary" href="{{ url_for('trade.doc_list', dtype=dtype, export=1, **args) }}"><i class="bi bi-download"></i> CSV</a>
+{% if can(c.module,'create') %}<a class="btn btn-primary" href="{{ url_for('trade.doc_new', dtype=dtype) }}"><i class="bi bi-plus-lg"></i> New {{ c.title }}</a>{% endif %}{% endcall %}
+<div class="card"><form class="p-3 d-flex flex-wrap gap-2 border-bottom" method="get">
+ <input name="q" value="{{ args.q or '' }}" class="form-control form-control-sm" style="max-width:220px" placeholder="Number or {{ c.party }}…">
+ <select name="status" class="form-select form-select-sm" style="max-width:150px"><option value="">Status: all</option>{% for s in c.statuses %}<option {{ 'selected' if args.status==s }}>{{ s }}</option>{% endfor %}</select>
+ <select name="party" class="form-select form-select-sm" style="max-width:200px"><option value="">{{ c.party|title }}: all</option>{% for p in parties %}<option value="{{ p.id }}" {{ 'selected' if args.party==p.id|string }}>{{ p.name }}</option>{% endfor %}</select>
+ {{ m.daterange(args.get('from',''), args.get('to','')) }}<button class="btn btn-sm btn-outline-primary">Filter</button><a class="btn btn-sm btn-link" href="{{ url_for('trade.doc_list', dtype=dtype) }}">Reset</a>
+ <div class="ms-auto align-self-center small text-muted">Total (excl. cancelled): <b>{{ total_all|money }}</b></div></form>
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Number</th><th>Date</th><th>{{ c.party|title }}</th>{% if c.due %}<th>{{ c.due }}</th>{% endif %}<th>Status</th><th class="text-end">Total</th>{% if dtype in ('invoice','purchase-invoice') %}<th class="text-end">Balance</th>{% endif %}<th></th></tr></thead><tbody>
+{% for d in page.items %}<tr><td><a class="fw-semibold text-decoration-none" href="{{ url_for('trade.doc_view', did=d.id) }}">{{ d.number }}</a>{% if d.approval_status=='Pending' %} <i class="bi bi-hourglass-split text-warning" title="Awaiting approval"></i>{% endif %}</td>
+ <td>{{ d.date|dt }}</td><td>{{ d.party }}</td>{% if c.due %}<td class="{{ 'text-danger' if d.overdue }}">{{ d.due_date|dt }}</td>{% endif %}<td>{{ d.status|badge }}</td><td class="text-end">{{ d.total|money }}</td>
+ {% if dtype in ('invoice','purchase-invoice') %}<td class="text-end">{{ d.balance|money if d.status in ('Issued','Posted','Partial') else '—' }}</td>{% endif %}
+ <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('trade.doc_view', did=d.id) }}"><i class="bi bi-eye"></i></a></td></tr>
+{% else %}<tr><td colspan="8">{{ m.empty('No documents found') }}</td></tr>{% endfor %}</tbody></table></div>{{ m.pager(page,'trade.doc_list', dict(args, dtype=dtype)) }}</div>{% endblock %}

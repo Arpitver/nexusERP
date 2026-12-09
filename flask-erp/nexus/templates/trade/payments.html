@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head(k.title, 'Every '~('receipt from customers' if kind=='receipt' else 'payment to suppliers')~' — each one posts to the cash/bank ledger automatically','bi-cash-coin') %}
+ {% if can(k.module,'create') %}<a class="btn btn-primary" href="{{ url_for('trade.payment_new', kind=kind) }}"><i class="bi bi-plus-lg"></i> {{ 'Receive payment' if kind=='receipt' else 'Make payment' }}</a>{% endif %}{% endcall %}
+<div class="row g-3 mb-3"><div class="col-md-4">{{ m.kpi('Total in this view', total|money,'bi-cash-stack','g2') }}</div><div class="col-md-4">{{ m.kpi('Outstanding', outstanding|money,'bi-hourglass-split','g4', open_count~' open document(s)') }}</div></div>
+<div class="card"><form class="p-3 d-flex gap-2 flex-wrap border-bottom"><input name="q" value="{{ args.q or '' }}" class="form-control form-control-sm" style="max-width:240px" placeholder="Search number, reference, party…">
+ {{ m.daterange(args.get('from',''), args.get('to','')) }}<button class="btn btn-sm btn-outline-primary">Filter</button></form>
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Number</th><th>Date</th><th>{{ k.party|title }}</th><th>Against</th><th>Method</th><th>Account</th><th>Reference</th><th class="text-end">Amount</th><th></th></tr></thead><tbody>
+{% for p in page.items %}<tr><td class="fw-semibold">{{ p.number }}</td><td>{{ p.date|dt }}</td><td>{{ p.party }}</td><td>{% if p.doc %}<a href="{{ url_for('trade.doc_view', did=p.doc.id) }}">{{ p.doc.number }}</a>{% endif %}</td><td>{{ p.method }}</td><td>{{ p.account }}</td><td>{{ p.reference or '—' }}</td><td class="text-end">{{ p.amount|money }}</td>
+<td class="text-end">{% if can(k.module,'delete') %}{{ m.post(url_for('trade.payment_delete', pid=p.id), '', 'btn-sm btn-outline-danger','bi-trash','Remove this payment and restore the balance?') }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="9">{{ m.empty('No payments recorded') }}</td></tr>{% endfor %}</tbody></table></div>{{ m.pager(page,'trade.payments', dict(args, kind=kind)) }}</div>{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head('Daily Attendance', day.strftime('%A, %d %B %Y'),'bi-calendar-check') %}<a class="btn btn-outline-secondary" href="{{ url_for('hr.attendance', date=prev) }}"><i class="bi bi-chevron-left"></i></a>
+<form class="d-inline"><input type="date" name="date" value="{{ day }}" class="form-control d-inline-block" style="width:160px" onchange="this.form.submit()"></form><a class="btn btn-outline-secondary" href="{{ url_for('hr.attendance', date=nxt) }}"><i class="bi bi-chevron-right"></i></a>
+<a class="btn btn-outline-primary" href="{{ url_for('hr.attendance_monthly') }}">Monthly view</a>{% endcall %}
+<div class="row g-2 mb-3">{% for s in statuses %}<div class="col"><div class="card p-2 text-center"><div class="fs-4 fw-bold">{{ summary[s] }}</div><div class="stat-sm">{{ s }}</div></div></div>{% endfor %}</div>
+<form method="post" class="card">{{ csrf_field() }}<input type="hidden" name="date" value="{{ day }}">
+<div class="card-header d-flex justify-content-between align-items-center">Mark attendance {% if can('hr','edit') %}<span><button type="button" class="btn btn-sm btn-outline-success" onclick="document.querySelectorAll('select[name^=status_]').forEach(s=>s.value='Present')">All present</button> <button class="btn btn-sm btn-primary">Save attendance</button></span>{% endif %}</div>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Employee</th><th>Department</th><th style="width:170px">Status</th><th style="width:130px">Check-in</th><th style="width:130px">Check-out</th></tr></thead><tbody>
+{% for e in emps %}{% set r = recs.get(e.id) %}<tr><td><b>{{ e.name }}</b><br><small class="text-muted">{{ e.code }}</small></td><td>{{ e.department }}</td>
+<td><select name="status_{{ e.id }}" class="form-select form-select-sm"><option value="">— not marked —</option>{% for s in statuses %}<option {{ 'selected' if r and r.status==s }}>{{ s }}</option>{% endfor %}</select></td>
+<td><input type="time" name="in_{{ e.id }}" value="{{ r.check_in if r and r.check_in else '' }}" class="form-control form-control-sm"></td><td><input type="time" name="out_{{ e.id }}" value="{{ r.check_out if r and r.check_out else '' }}" class="form-control form-control-sm"></td></tr>{% endfor %}</tbody></table></div></form>{% endblock %}

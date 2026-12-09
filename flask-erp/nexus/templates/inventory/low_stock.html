@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+{% call m.head('Low-stock Alerts','Items at or below their reorder level','bi-exclamation-triangle') %}{% if can('purchase','create') %}<a class="btn btn-primary" href="{{ url_for('trade.doc_new', dtype='purchase-order') }}"><i class="bi bi-bag-plus"></i> New Purchase Order</a>{% endif %}{% endcall %}
+<div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th>SKU</th><th>Product</th><th>Status</th><th class="text-end">In stock</th><th class="text-end">Reorder level</th><th class="text-end">Suggested order qty</th><th></th></tr></thead><tbody>
+{% for i in items %}<tr><td>{{ i.p.sku }}</td><td class="fw-semibold">{{ i.p.name }}</td><td><span class="badge badge-soft {{ 'bg-danger-subtle text-danger-emphasis' if i.stock<=0 else 'bg-warning-subtle text-warning-emphasis' }}">{{ i.status }}</span></td>
+<td class="text-end fw-bold text-danger">{{ i.stock|num }}</td><td class="text-end">{{ i.level|num }}</td><td class="text-end">{{ i.suggest|num }} {{ i.p.unit }}</td>
+<td class="text-end">{% if can('inventory','create') %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('inventory.move', mode='in', product=i.p.id) }}">Stock in</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7">{{ m.empty('All stock levels are healthy 🎉','bi-check2-circle') }}</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}
